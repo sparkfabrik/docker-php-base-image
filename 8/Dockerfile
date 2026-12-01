@@ -154,8 +154,9 @@ RUN apk add --no-cache patch rsync git
 
 RUN mkdir $COMPOSER_HOME \
     && chmod -R 775 $COMPOSER_HOME \
-    && curl -L -o /usr/local/bin/composer https://github.com/composer/composer/releases/download/${COMPOSER_VERSION}/composer.phar \
+    && curl -fsSL --retry 3 -o /usr/local/bin/composer https://github.com/composer/composer/releases/download/${COMPOSER_VERSION}/composer.phar \
     && chmod +x /usr/local/bin/composer \
+    && COMPOSER_ALLOW_SUPERUSER=1 composer --version --no-interaction \
     && echo "PS1='\[\033[1;36m\]\u\[\033[1;31m\]@\[\033[1;32m\]\h:\[\033[1;35m\]\w\[\033[1;31m\]\$\[\033[0m\] '" >> /etc/profile \
     && echo "export TERM=xterm" >> /etc/profile
 
