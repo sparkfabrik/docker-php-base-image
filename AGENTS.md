@@ -8,7 +8,7 @@ This is an image factory, not an application: there is no root package manager. 
 
 **Which versions are built is data, not knowledge — always look it up instead of assuming the current major:**
 
-- `PHP_TAGS` in `.github/workflows/docker-publish.yml` is the single source of truth for the published versions (each entry has `short` = Makefile target suffix, `full` = the PHPVER / image tag).
+- `php-versions.json` is the single source of truth for the published versions (each entry has `short` = Makefile target suffix, `full` = the PHPVER / image tag).
 - The active `build-<x-y-z>:` targets in the `Makefile` mirror it for local builds; list them with `grep -E '^build-[0-9-]+:' Makefile`.
 
 The current major is PHP 8, but treat that as a fact to be re-read, not hardcoded — the same conventions apply when the line moves to 9, 10, etc.
@@ -113,12 +113,12 @@ GitHub Actions: `qa.yml` (ShellCheck on push/PR) and `docker-publish.yml` (build
 
 | Job       | Runs        | Purpose                                                         |
 | --------- | ----------- | --------------------------------------------------------------- |
-| `prepare` | PR + master | Emits `PHP_TAGS` as an output (the matrix cannot read `env`).   |
+| `prepare` | PR + master | Emits `php-versions.json` as an output for the job matrices.     |
 | `test`    | PR + master | Builds each version native amd64 (`--load`) and runs the suite. |
 | `build`   | master      | Builds each version per arch natively, pushes by digest.        |
 | `merge`   | master      | Assembles the per-arch digests into the multi-arch tags.        |
 
-- `PHP_TAGS` is the only place to add or remove a version; all matrices derive from it. Keep the `make build-<x-y-z>` targets in sync with it.
+- `php-versions.json` is the only place to add or remove a version; all matrices derive from it. Keep the `make build-<x-y-z>` targets in sync with it.
 - `build`/`merge` run only on `master`, so the publish path is first exercised by the merge commit. Watch that run and verify with `docker buildx imagetools inspect <tag>` that each tag is a 2-arch manifest and that root and rootless differ.
 - Layer caching uses `type=gha`, scoped per tag/flavour (and per arch in `build`).
 
@@ -126,7 +126,7 @@ GitHub Actions: `qa.yml` (ShellCheck on push/PR) and `docker-publish.yml` (build
 
 **Safe (autonomous):** `make shellcheck`, `make build-test-image`, `make build-<version>` / `make build-template PHPVER=…` (local, `--load`, no push), `docker buildx build … --load`, `docker buildx imagetools inspect`, `git status|log|diff`, `./scripts/guess_folder.sh <version>`.
 
-**Dangerous (ask first):** bumping any pinned version or `COMPOSER_VERSION`; editing `PHP_TAGS` or the publish workflow; `docker buildx build --push` (publishes); `git push`; opening or merging PRs; `--force-with-lease`, `git commit --amend` on pushed commits.
+**Dangerous (ask first):** bumping any pinned version or `COMPOSER_VERSION`; editing `php-versions.json` or the publish workflow; `docker buildx build --push` (publishes); `git push`; opening or merging PRs; `--force-with-lease`, `git commit --amend` on pushed commits.
 
 **Destructive (never):** `git push --force`, force-push to `master`, `git reset --hard`, image/buildx pruning on a shared host, deleting GHCR packages or tags.
 
@@ -135,8 +135,8 @@ GitHub Actions: `qa.yml` (ShellCheck on push/PR) and `docker-publish.yml` (build
 - Build everything in Docker via `make` / `docker buildx`; never install PHP, Composer, or extensions on the host.
 - One shared folder per major — express version differences with build args, never fork folders (unless technically impossible, and then document why). Do not touch the frozen `7.x` folders.
 - Every published `x.y.z` MUST ship root and rootless, each as a native amd64 + arm64 multi-arch manifest. No dropped arch, no single flavour, no QEMU-only shortcut.
-- Discover active versions from `PHP_TAGS` / the Makefile targets; do not assume the current major.
+- Discover active versions from `php-versions.json` / the Makefile targets; do not assume the current major.
 - A shared-Dockerfile bump must build and pass tests on the oldest and newest active versions; verify "latest" against the live registry first.
-- Keep `PHP_TAGS`, the `make build-<x-y-z>` targets, and the two `COMPOSER_VERSION` pins in sync.
+- Keep `php-versions.json`, the `make build-<x-y-z>` targets, and the two `COMPOSER_VERSION` pins in sync.
 - Dockerfiles BuildKit-check clean, shell ShellCheck clean.
 - Conventional commits with an `Assisted-by:` trailer; branch off `master`, never push to it, rebase with `--force-with-lease`.
