@@ -191,6 +191,12 @@ build-8-3-37: build-template
 build-8-3-37-rootless: PHPVER=8.3.37-fpm-alpine3.24
 build-8-3-37-rootless: build-rootless-template
 
+build-8-3-38: PHPVER=8.3.38-fpm-alpine3.24
+build-8-3-38: build-template
+
+build-8-3-38-rootless: PHPVER=8.3.38-fpm-alpine3.24
+build-8-3-38-rootless: build-rootless-template
+
 build-8-4-22: PHPVER=8.4.22-fpm-alpine3.24
 build-8-4-22: build-template
 
@@ -209,6 +215,12 @@ build-8-4-28: build-template
 build-8-4-28-rootless: PHPVER=8.4.28-fpm-alpine3.24
 build-8-4-28-rootless: build-rootless-template
 
+build-8-4-29: PHPVER=8.4.29-fpm-alpine3.24
+build-8-4-29: build-template
+
+build-8-4-29-rootless: PHPVER=8.4.29-fpm-alpine3.24
+build-8-4-29-rootless: build-rootless-template
+
 build-8-5-7: PHPVER=8.5.7-fpm-alpine3.24
 build-8-5-7: build-template
 
@@ -226,6 +238,12 @@ build-8-5-13: build-template
 
 build-8-5-13-rootless: PHPVER=8.5.13-fpm-alpine3.24
 build-8-5-13-rootless: build-rootless-template
+
+build-8-5-14: PHPVER=8.5.14-fpm-alpine3.24
+build-8-5-14: build-template
+
+build-8-5-14-rootless: PHPVER=8.5.14-fpm-alpine3.24
+build-8-5-14-rootless: build-rootless-template
 
 build-template: guessing-folder build-test-image
 	docker buildx build \
