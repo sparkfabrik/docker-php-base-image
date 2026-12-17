@@ -1,4 +1,6 @@
 ARG PHPVER=8.5.7-fpm-alpine3.24
+# The probe image the blackfire-probe workflow published: see blackfire-probe/Dockerfile.
+ARG BLACKFIRE_PROBE_VERSION=2026.12.2
 
 FROM golang:1.26-alpine3.24 AS mailhog
 
@@ -9,6 +11,8 @@ RUN apk add git && \
     mv /go/bin/MailHog /go/mailhog
 
 FROM blackfire/blackfire:2026.11.0 AS blackfire
+
+FROM ghcr.io/sparkfabrik/docker-php-base-image:blackfire-probe-${BLACKFIRE_PROBE_VERSION} AS blackfire-probe
 
 FROM php:$PHPVER AS dist
 
@@ -88,15 +92,13 @@ RUN phpminor=$(php -r 'echo PHP_MAJOR_VERSION.PHP_MINOR_VERSION;') && \
 # connections from some GitHub runners.
 COPY --from=blackfire /usr/local/bin/blackfire /usr/bin/blackfire
 
-# Install blackfire probe.
-RUN version=$(php -r "echo PHP_MAJOR_VERSION.PHP_MINOR_VERSION;") \
-    && architecture=$(uname -m) \
-    && curl -A "Docker" -f --retry 5 --retry-all-errors -o /tmp/blackfire-probe.tar.gz -D - -L -s https://blackfire.io/api/v1/releases/probe/php/alpine/$architecture/$version \
-    && mkdir -p /tmp/blackfire \
-    && tar zxpf /tmp/blackfire-probe.tar.gz -C /tmp/blackfire \
-    && mv /tmp/blackfire/blackfire-*.so $(php -r "echo ini_get ('extension_dir');")/blackfire.so \
+# Install the blackfire probe of this PHP minor, from our registry: the download
+# server drops connections from some GitHub runners.
+RUN --mount=type=bind,from=blackfire-probe,source=/probes,target=/tmp/blackfire-probes \
+    version=$(php -r "echo PHP_MAJOR_VERSION.PHP_MINOR_VERSION;") \
+    && cp "/tmp/blackfire-probes/php-${version}/blackfire.so" "$(php -r "echo ini_get('extension_dir');")/blackfire.so" \
     && printf "extension=blackfire.so\nblackfire.agent_socket=tcp://\${BLACKFIRE_HOST}:${BLACKFIRE_PORT}\nblackfire.apm_enabled=\${BLACKFIRE_APM_ENABLED}\n" > $PHP_INI_DIR/conf.d/blackfire.ini \
-    && rm -rf /tmp/blackfire /tmp/blackfire-probe.tar.gz
+    && php -m | grep -qx blackfire
 
 # Copy mailhog from golang image.
 COPY --from=mailhog /go/mailhog /usr/local/bin/mailhog
