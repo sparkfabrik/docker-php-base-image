@@ -82,17 +82,19 @@ RUN phpminor=$(php -r 'echo PHP_MAJOR_VERSION.PHP_MINOR_VERSION;') && \
     ln -s "/usr/lib/php${phpminor}/modules/grpc.so" "$(php -r 'echo ini_get("extension_dir");')/grpc.so" && \
     php -d extension=grpc -r 'exit(extension_loaded("grpc") ? 0 : 1);'
 
-# Install blackfire client.
+# Install blackfire client. Its servers drop connections now and then, so both
+# downloads retry, and go to a file because a retry cannot rewind a pipe.
 ENV BLACKFIRE_CLIENT_VERSION=2026.11.0
 RUN mkdir -p /tmp/blackfire && \
-    curl -A "Docker" -L https://packages.blackfire.io/binaries/blackfire/${BLACKFIRE_CLIENT_VERSION}/blackfire-linux_${TARGETARCH}.tar.gz | tar zxp -C /tmp/blackfire && \
+    curl -A "Docker" -fL --retry 5 --retry-all-errors -o /tmp/blackfire.tar.gz https://packages.blackfire.io/binaries/blackfire/${BLACKFIRE_CLIENT_VERSION}/blackfire-linux_${TARGETARCH}.tar.gz && \
+    tar zxpf /tmp/blackfire.tar.gz -C /tmp/blackfire && \
     mv /tmp/blackfire/blackfire /usr/bin/blackfire && \
-    rm -Rf /tmp/blackfire
+    rm -Rf /tmp/blackfire /tmp/blackfire.tar.gz
 
 # Install blackfire probe.
 RUN version=$(php -r "echo PHP_MAJOR_VERSION.PHP_MINOR_VERSION;") \
     && architecture=$(uname -m) \
-    && curl -A "Docker" -o /tmp/blackfire-probe.tar.gz -D - -L -s https://blackfire.io/api/v1/releases/probe/php/alpine/$architecture/$version \
+    && curl -A "Docker" -f --retry 5 --retry-all-errors -o /tmp/blackfire-probe.tar.gz -D - -L -s https://blackfire.io/api/v1/releases/probe/php/alpine/$architecture/$version \
     && mkdir -p /tmp/blackfire \
     && tar zxpf /tmp/blackfire-probe.tar.gz -C /tmp/blackfire \
     && mv /tmp/blackfire/blackfire-*.so $(php -r "echo ini_get ('extension_dir');")/blackfire.so \

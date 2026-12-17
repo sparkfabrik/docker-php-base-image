@@ -8,19 +8,6 @@ on:
 env:
   IMAGE_NAME: docker-php-base-image
   COMPOSER_VERSION: 2.10.1
-  # Single source of truth for the PHP versions built across every job.
-  # short = Makefile target suffix (make build-<short>); full = PHPVER / image tag.
-  PHP_TAGS: >-
-    [
-      {"short":"8-3-36","full":"8.3.36-fpm-alpine3.24"},
-      {"short":"8-3-37","full":"8.3.37-fpm-alpine3.24"},
-      {"short":"8-4-22","full":"8.4.22-fpm-alpine3.24"},
-      {"short":"8-4-27","full":"8.4.27-fpm-alpine3.24"},
-      {"short":"8-4-28","full":"8.4.28-fpm-alpine3.24"},
-      {"short":"8-5-7","full":"8.5.7-fpm-alpine3.24"},
-      {"short":"8-5-12","full":"8.5.12-fpm-alpine3.24"},
-      {"short":"8-5-13","full":"8.5.13-fpm-alpine3.24"}
-    ]
 
 jobs:
   prepare:
@@ -28,11 +15,22 @@ jobs:
     outputs:
       tags: ${{ steps.set.outputs.tags }}
     steps:
+      - uses: actions/checkout@v6
+
       - id: set
-        # The `env` context is not available to `strategy.matrix` expressions, so
-        # surface PHP_TAGS as a job output that downstream matrices can read.
+        # php-versions.json is the single source of truth for the PHP versions
+        # built across every job: short = Makefile target suffix (make
+        # build-<short>), full = PHPVER / image tag.
         run: |
-          TAGS=$(jq -c . <<< "${PHP_TAGS}")
+          # The jobs below put these values in shell scripts: nothing but a version goes through.
+          TAGS=$(jq -sce 'if length == 1 and (.[0] | type == "array" and length > 0
+            and (map(.full) | length == (unique | length))
+            and all(.[];
+              keys == ["full", "short"]
+              and (.short | test("\\A[0-9]+-[0-9]+-[0-9]+\\z"))
+              and (.full | test("\\A[0-9]+[.][0-9]+[.][0-9]+-fpm-alpine[0-9]+[.][0-9]+\\z"))
+              and .short == (.full | split("-")[0] | gsub("[.]"; "-"))))
+            then .[0] else error("php-versions.json has an unexpected entry") end' php-versions.json)
           echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
 
   test:
@@ -55,8 +53,10 @@ jobs:
       - name: Build and test the image
         env:
           SCOPE: ${{ matrix.tag.full }}${{ matrix.flavour }}
+          PHPVER: ${{ matrix.tag.full }}
+        # PHPVER on the command line wins over the Makefile: the image tested is the one published.
         run: |
-          make build-${{ matrix.tag.short }}${{ matrix.flavour }} \
+          make build-${{ matrix.tag.short }}${{ matrix.flavour }} PHPVER="${PHPVER}" \
             BUILDX_CACHE="--cache-from type=gha,scope=${SCOPE} --cache-to type=gha,mode=max,scope=${SCOPE}"
 
   build:
