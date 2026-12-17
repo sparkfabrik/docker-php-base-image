@@ -67,7 +67,7 @@ jobs:
             echo "${IMAGE} is published already: a version is never rebuilt."
             exit 0
           fi
-          if ! echo "${OUT}" | grep -qi "not found"; then
+          if [ "${OUT}" != "ERROR: ${IMAGE}: not found" ]; then
             echo "Cannot tell whether ${IMAGE} exists: ${OUT}"
             exit 1
           fi
