@@ -1,0 +1,57 @@
+name: Blackfire probe
+
+# Publishes blackfire-probe/ as ghcr.io/<owner>/docker-php-base-image:blackfire-probe-<version>,
+# once per version: a published tag is never rebuilt, so every PHP image built
+# from it gets the same probe. Pull requests only build it.
+on:
+  pull_request:
+    paths:
+      - "blackfire-probe/**"
+      - ".github/workflows/blackfire-probe.yml"
+  push:
+    branches: "master"
+    paths:
+      - "blackfire-probe/**"
+      - ".github/workflows/blackfire-probe.yml"
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: docker-php-base-image
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Login to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build, and publish a new version
+        env:
+          PUBLISH: ${{ github.event_name != 'pull_request' }}
+        run: |
+          VERSION=$(sed -n -E 's/^ARG BLACKFIRE_PROBE_VERSION=([0-9][0-9.]*)$/\1/p' blackfire-probe/Dockerfile)
+          test -n "${VERSION}"
+          IMAGE=$(echo "ghcr.io/${{ github.repository_owner }}/${IMAGE_NAME}" | tr '[A-Z]' '[a-z]'):blackfire-probe-${VERSION}
+          OUTPUT=""
+          if [ "${PUBLISH}" = "true" ]; then
+            if docker buildx imagetools inspect "${IMAGE}" >/dev/null 2>&1; then
+              echo "${IMAGE} is published already: a version is never rebuilt."
+              exit 0
+            fi
+            OUTPUT="--push --tag ${IMAGE}"
+          fi
+          # shellcheck disable=SC2086
+          docker buildx build blackfire-probe --platform linux/amd64,linux/arm64 ${OUTPUT}
