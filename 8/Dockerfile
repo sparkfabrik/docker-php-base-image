@@ -8,6 +8,8 @@ RUN apk add git && \
     go install github.com/mailhog/MailHog@v${MAILHOG_VERSION} && \
     mv /go/bin/MailHog /go/mailhog
 
+FROM blackfire/blackfire:2026.11.0 AS blackfire
+
 FROM php:$PHPVER AS dist
 
 # Build target arch passed by BuildKit
@@ -82,14 +84,9 @@ RUN phpminor=$(php -r 'echo PHP_MAJOR_VERSION.PHP_MINOR_VERSION;') && \
     ln -s "/usr/lib/php${phpminor}/modules/grpc.so" "$(php -r 'echo ini_get("extension_dir");')/grpc.so" && \
     php -d extension=grpc -r 'exit(extension_loaded("grpc") ? 0 : 1);'
 
-# Install blackfire client. Its servers drop connections now and then, so both
-# downloads retry, and go to a file because a retry cannot rewind a pipe.
-ENV BLACKFIRE_CLIENT_VERSION=2026.11.0
-RUN mkdir -p /tmp/blackfire && \
-    curl -A "Docker" -fL --retry 5 --retry-all-errors -o /tmp/blackfire.tar.gz https://packages.blackfire.io/binaries/blackfire/${BLACKFIRE_CLIENT_VERSION}/blackfire-linux_${TARGETARCH}.tar.gz && \
-    tar zxpf /tmp/blackfire.tar.gz -C /tmp/blackfire && \
-    mv /tmp/blackfire/blackfire /usr/bin/blackfire && \
-    rm -Rf /tmp/blackfire /tmp/blackfire.tar.gz
+# Copy the blackfire client from its official image: the download server drops
+# connections from some GitHub runners.
+COPY --from=blackfire /usr/local/bin/blackfire /usr/bin/blackfire
 
 # Install blackfire probe.
 RUN version=$(php -r "echo PHP_MAJOR_VERSION.PHP_MINOR_VERSION;") \
