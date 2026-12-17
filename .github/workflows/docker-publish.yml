@@ -31,11 +31,6 @@ jobs:
               and (.full | test("\\A[0-9]+[.][0-9]+[.][0-9]+-fpm-alpine[0-9]+[.][0-9]+\\z"))
               and .short == (.full | split("-")[0] | gsub("[.]"; "-"))))
             then .[0] else error("php-versions.json has an unexpected entry") end' php-versions.json)
-          # The tests build the Makefile targets: they must be the images published.
-          jq -r '.[] | "build-\(.short): PHPVER=\(.full)", "build-\(.short)-rootless: PHPVER=\(.full)"' <<< "${TAGS}" > targets.txt
-          while read -r target; do
-            grep -qxF -- "${target}" Makefile || { echo "::error::The Makefile has no line '${target}'"; exit 1; }
-          done < targets.txt
           echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
 
   test:
@@ -58,8 +53,10 @@ jobs:
       - name: Build and test the image
         env:
           SCOPE: ${{ matrix.tag.full }}${{ matrix.flavour }}
+          PHPVER: ${{ matrix.tag.full }}
+        # PHPVER on the command line wins over the Makefile: the image tested is the one published.
         run: |
-          make build-${{ matrix.tag.short }}${{ matrix.flavour }} \
+          make build-${{ matrix.tag.short }}${{ matrix.flavour }} PHPVER="${PHPVER}" \
             BUILDX_CACHE="--cache-from type=gha,scope=${SCOPE} --cache-to type=gha,mode=max,scope=${SCOPE}"
 
   build:
