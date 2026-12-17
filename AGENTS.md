@@ -118,7 +118,7 @@ GitHub Actions: `qa.yml` (ShellCheck on push/PR) and `docker-publish.yml` (build
 | `build`   | master      | Builds each version per arch natively, pushes by digest.        |
 | `merge`   | master      | Assembles the per-arch digests into the multi-arch tags.        |
 
-- `php-versions.json` is the only place to add or remove a version; all matrices derive from it. Keep the `make build-<x-y-z>` targets in sync with it.
+- To add or remove a version, edit `php-versions.json`, which all matrices derive from, and its two `make build-<x-y-z>` targets. The `prepare` job fails when they do not match.
 - `build`/`merge` run only on `master`, so the publish path is first exercised by the merge commit. Watch that run and verify with `docker buildx imagetools inspect <tag>` that each tag is a 2-arch manifest and that root and rootless differ.
 - Layer caching uses `type=gha`, scoped per tag/flavour (and per arch in `build`).
 
