@@ -1,4 +1,4 @@
-ARG PHPVER=8.5.7-fpm-alpine3.24
+ARG PHPVER=8.5.14-fpm-alpine3.24
 # The probe image the blackfire-probe workflow published: see blackfire-probe/Dockerfile.
 ARG BLACKFIRE_PROBE_VERSION=2026.12.2
 
