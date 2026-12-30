@@ -8,7 +8,7 @@ export PHP_DISPLAY_ERRORS="${PHP_DISPLAY_ERRORS:-0}"
 export PHP_DISPLAY_STARTUP_ERRORS="${PHP_DISPLAY_STARTUP_ERRORS:-0}"
 
 # Services.
-# The TEST_MAIL_* names win over the deprecated MAILHOG_* ones.
+# TEST_MAIL_ENABLE wins over the deprecated MAILHOG_ENABLE. mailhog.ini does the same for host and port.
 export MAILHOG_ENABLE="${TEST_MAIL_ENABLE:-${MAILHOG_ENABLE:-0}}"
 export MEMCACHED_ENABLE="${MEMCACHED_ENABLE:-0}"
 export REDIS_ENABLE="${REDIS_ENABLE:-0}"
@@ -16,8 +16,8 @@ export XDEBUG_ENABLE="${XDEBUG_ENABLE:-0}"
 export LDAP_ENABLE="${LDAP_ENABLE:-0}"
 
 # Services configurations.
-export MAILHOG_HOST="${TEST_MAIL_HOST:-${MAILHOG_HOST:-"mail"}}"
-export MAILHOG_PORT="${TEST_MAIL_PORT:-${MAILHOG_PORT:-1025}}"
+export MAILHOG_HOST="${MAILHOG_HOST:-"mail"}"
+export MAILHOG_PORT="${MAILHOG_PORT:-1025}"
 export APCU_ENABLE="${APCU_ENABLE:-1}"
 
 # Blackfire configurations.
@@ -36,9 +36,7 @@ else
 fi
 
 if [ "${MAILHOG_ENABLE}" = "1" ]; then
-	# Write the resolved address: "docker exec" skips this script and its exports.
-	# shellcheck disable=SC2016
-	envsubst '${MAILHOG_HOST} ${MAILHOG_PORT}' </usr/local/etc/php/conf.disabled/mailhog.ini >/usr/local/etc/php/conf.d/mailhog.ini
+	cp /usr/local/etc/php/conf.disabled/mailhog.ini /usr/local/etc/php/conf.d/mailhog.ini
 else
 	rm -f /usr/local/etc/php/conf.d/mailhog.ini || true
 fi
