@@ -50,13 +50,15 @@ The entrypoint file contains a list of environment variables that will be replac
 - `REDIS_ENABLE`: enable redis extension (default `0`)
 - `MEMCACHED_ENABLE`: enable memcached extension (default `0`)
 - `XDEBUG_ENABLE`: enable xdebug extension (default `0`; you need to set `XDEBUG_REMOTE_HOST` env variable also)
-- `MAILHOG_ENABLE`: change the default `sendmail_path` with the `mailhog` command (default `0`)
+- `TEST_MAIL_ENABLE`: send the emails of PHP `mail()` to a test mail server, such as Mailpit or MailHog (default `0`)
 - `LDAP_ENABLE`: enable ldap extension (default `0`)
 
 ### Services configurations
 
-- `MAILHOG_HOST`: mailhog smtp address (default `mail`)
-- `MAILHOG_PORT`: mailhog smtp port (default `1025`)
+- `TEST_MAIL_HOST`: SMTP address of the test mail server (default `mail`)
+- `TEST_MAIL_PORT`: SMTP port of the test mail server (default `1025`)
+
+The old names `MAILHOG_ENABLE`, `MAILHOG_HOST` and `MAILHOG_PORT` are deprecated and still work. When both are set, the `TEST_MAIL_*` value is used.
 
 ## gRPC
 
