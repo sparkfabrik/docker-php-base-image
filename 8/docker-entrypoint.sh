@@ -8,16 +8,16 @@ export PHP_DISPLAY_ERRORS="${PHP_DISPLAY_ERRORS:-0}"
 export PHP_DISPLAY_STARTUP_ERRORS="${PHP_DISPLAY_STARTUP_ERRORS:-0}"
 
 # Services.
-# The MAILPIT_* names win over the deprecated MAILHOG_* ones.
-export MAILHOG_ENABLE="${MAILPIT_ENABLE:-${MAILHOG_ENABLE:-0}}"
+# The TEST_MAIL_* names win over the deprecated MAILHOG_* ones.
+export MAILHOG_ENABLE="${TEST_MAIL_ENABLE:-${MAILHOG_ENABLE:-0}}"
 export MEMCACHED_ENABLE="${MEMCACHED_ENABLE:-0}"
 export REDIS_ENABLE="${REDIS_ENABLE:-0}"
 export XDEBUG_ENABLE="${XDEBUG_ENABLE:-0}"
 export LDAP_ENABLE="${LDAP_ENABLE:-0}"
 
 # Services configurations.
-export MAILHOG_HOST="${MAILPIT_HOST:-${MAILHOG_HOST:-"mail"}}"
-export MAILHOG_PORT="${MAILPIT_PORT:-${MAILHOG_PORT:-1025}}"
+export MAILHOG_HOST="${TEST_MAIL_HOST:-${MAILHOG_HOST:-"mail"}}"
+export MAILHOG_PORT="${TEST_MAIL_PORT:-${MAILHOG_PORT:-1025}}"
 export APCU_ENABLE="${APCU_ENABLE:-1}"
 
 # Blackfire configurations.
